@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>GensynAI Quiz - Advanced</title>
+<style>
+  :root {
+    --primary: #FADADD;
+    --accent: #FADADD;
+    --bg: #0D051A;
+    --text: #E1D9FF;
+  }
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(140deg, var(--bg), #1b1030);
+    color: var(--text);
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  .container {
+    width: 100%;
+    max-width: 520px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 25px 35px;
+    border-radius: 16px;
+    box-shadow: 0 0 30px rgba(250,218,221,0.35);
+    position: relative;
+    z-index: 10;
+  }
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    margin-bottom: 15px;
+  }
+  .logo-box {
+    width: 100%;
+    height: 90px;
+    background: rgba(255,255,255,0.08);
+    border: 1px dashed rgba(255,255,255,0.25);
+    margin-bottom: 18px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #aaa;
+    font-size: 14px;
+  }
+  .progress {
+    width: 100%;
+    height: 10px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+    margin-bottom: 20px;
+  }
+  .bar {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 10px;
+    transition: width 0.4s ease;
+  }
+  .question {
+    font-size: 1.2em;
+    margin-bottom: 15px;
+  }
+  .options button {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: 0.2s;
+  }
+  .options button:hover {
+    border-color: var(--accent);
+  }
+  .options button.selected {
+    background: var(--primary);
+    border-color: var(--accent);
+  }
+  .btn {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 1em;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: 0.2s;
+  }
+  .btn:hover {
+    background: var(--primary);
+  }
+  .hidden { display: none; }
+  .score-box { text-align: center; padding: 20px 0; }
+  .watermark { margin-top: 15px; text-align: center; font-size: 12px; opacity: 0.5; letter-spacing: 1px; }
+  canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+</style>
+</head>
+
+<body>
+<canvas id="particles"></canvas>
+
+<div class="container">
+  <h1>GensynAI Quiz</h1>
+
+  <div class="logo-box">
+    <img src="logo1.png" alt="Gensyn Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+  </div>
+
+  <div class="progress"><div class="bar" id="progress-bar"></div></div>
+
+  <div id="quiz-box">
+    <div id="question-text" class="question"></div>
+    <div id="options-container" class="options"></div>
+    <button id="next-btn" class="btn">Next</button>
+  </div>
+
+  <div id="score-box" class="score-box hidden">
+    <h2 id="emoji"></h2>
+    <h2>Your Score</h2>
+    <p id="score-text"></p>
+    <button id="restart-btn" class="btn">Play Again</button>
+  </div>
+
+  <div class="watermark">created by aurora</div>
+</div>
+
+<audio id="correct-sound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_7ba24e5c44.mp3"></audio>
+<audio id="wrong-sound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_c96b86bf01.mp3"></audio>
+
+<script>
+const questions = [
+    { q: "What problem is GensynAI primarily trying to solve?", options: ["Lack of GPUs", "Centralized control of compute", "Cloud storage limits", "Slow internet"], answer: 1 },
+    { q: "GensynAI’s network allows developers to access what resource on-demand?", options: ["Decentralized storage", "Decentralized compute power", "Tokenized data feeds", "Smart contract templates"], answer: 1 },
+    { q: "Which mechanism verifies AI work on GensynAI?", options: ["Proof-of-Stake", "Proof-of-Compute", "Proof-of-Training", "ZK Staking"], answer: 2 },
+    { q: "What role does the 'Judge' system play?", options: ["Mints tokens", "Tracks wallets", "Verifies AI tasks", "Stores data"], answer: 2 },
+    { q: "What industry is Gensyn decentralizing?", options: ["Banking", "AI Cloud Compute", "Social Media", "E-Commerce"], answer: 1 },
+    { q: "Which technology makes GensynAI trustless?", options: ["Encrypted APIs", "ZK proofs", "Off-chain caching", "Proxy nodes"], answer: 1 },
+    { q: "GensynAI allows anyone to provide what?", options: ["AI datasets", "Compute resources", "Cloud hosting", "Blockchain storage"], answer: 1 },
+    { q: "What makes Gensyn cheaper than traditional cloud providers?", options: ["Peer‑to‑peer compute", "Lower internet usage", "Free GPUs", "Token burns"], answer: 0 },
+    { q: "What is rewarded to nodes for completing verified AI tasks?", options: ["Airdrops", "Gensyn Tokens", "NFT Badges", "Cloud credits"], answer: 1 },
+    { q: "What type of compute tasks can be run on GensynAI?", options: ["Only image models", "Only Web3 apps", "All types of AI workloads", "Smart contract auditing"], answer: 2 }
+];
+
+let index = 0, score = 0;
+
+const bar = document.getElementById("progress-bar");
+const questionText = document.getElementById("question-text");
+const optionsContainer = document.getElementById("options-container");
+const nextBtn = document.getElementById("next-btn");
+const scoreBox = document.getElementById("score-box");
+const quizBox = document.getElementById("quiz-box");
+const scoreText = document.getElementById("score-text");
+const emoji = document.getElementById("emoji");
+
+const correctSound = document.getElementById("correct-sound");
+const wrongSound = document.getElementById("wrong-sound");
+
+function updateProgress() {
+  bar.style.width = ((index) / questions.length) * 100 + "%";
+}
+
+function loadQuestion() {
+  updateProgress();
+  const q = questions[index];
+  questionText.innerText = q.q;
+  optionsContainer.innerHTML = "";
+
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.innerText = opt;
+    btn.onclick = () => {
+      document.querySelectorAll(".options button").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      btn.dataset.index = i;
+    };
+    optionsContainer.appendChild(btn);
+  });
+}
+
+nextBtn.onclick = () => {
+  const selected = document.querySelector(".selected");
+  if (!selected) return;
+
+  if (parseInt(selected.dataset.index) === questions[index].answer) {
+    score++;
+    correctSound.play();
+  } else {
+    wrongSound.play();
+  }
+
+  index++;
+  if (index < questions.length) {
+    loadQuestion();
+  } else {
+    endQuiz();
+  }
+};
+
+function endQuiz() {
+  quizBox.classList.add("hidden");
+  scoreBox.classList.remove("hidden");
+
+  let face = "🤖";
+  if (score === questions.length) face = "🚀🔥";
+  else if (score >= questions.length - 1) face = "✨😎";
+  else if (score >= questions.length / 2) face = "🙂👍";
+  else face = "😵🫠";
+
+  emoji.innerText = face;
+  scoreText.innerText = `${score} / ${questions.length}`;
+  bar.style.width = "100%";
+}
+
+document.getElementById("restart-btn").onclick = () => {
+  index = 0;
+  score = 0;
+  quizBox.classList.remove("hidden");
+  scoreBox.classList.add("hidden");
+  loadQuestion();
+};
+
+loadQuestion();
+
+// PARTICLE EFFECT
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const particles = [];
+for (let i = 0; i < 90; i++) {
+  particles.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 2 + 1,
+    dx: (Math.random() - 0.5) * 0.5,
+    dy: (Math.random() - 0.5) * 0.5
+  });
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(250,218,221,0.7)';
+    ctx.fill();
+    p.x += p.dx;
+    p.y += p.dy;
+    if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+    if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+  });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+</script>
+</body>
+</html>
